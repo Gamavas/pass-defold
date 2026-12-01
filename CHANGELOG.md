@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 (2026-12-01)
+
+- `gamavas.access_token(callback)`: the player's access token for your own server to verify with `@gamavas/pass-server` (`signed_out` when no one is signed in).
+
 ## 0.1.0 (2026-12-01)
 
 First release, for Defold's HTML5 build.

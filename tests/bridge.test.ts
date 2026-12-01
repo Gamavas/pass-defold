@@ -75,6 +75,7 @@ function page(behavior: Behavior = {}) {
           record("purchase", []);
           return true;
         },
+        getAccessToken: async () => (user ? "token-1" : null),
       };
       created.push(pass);
       return pass;
@@ -222,9 +223,17 @@ describe("bridge", () => {
   test("only the Gamavas client's own methods can be called", async () => {
     const { run } = await started();
     poll(run);
-    run(`window.__gamavasDefold.invoke(8,"getAccessToken",{})`);
+    run(`window.__gamavasDefold.invoke(8,"signInWithRedirect",{})`);
     run(`window.__gamavasDefold.invoke(9,"constructor",{})`);
     expect(poll(run).map((m: Any) => m.code)).toEqual(["bad_request", "bad_request"]);
+  });
+
+  test("the access token, or null when signed out", async () => {
+    const { run } = await started({ user: PLAYER });
+    poll(run);
+    run(`window.__gamavasDefold.invoke(12,"getAccessToken",{})`);
+    await flush();
+    expect(poll(run)).toEqual([{ type: "reply", id: 12, ok: true, data: "token-1" }]);
   });
 
   test("sign out returns null, and the player change is reported", async () => {

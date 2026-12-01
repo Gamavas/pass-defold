@@ -9,7 +9,7 @@ This library is for Defold's **HTML5** build, including games on Gamavas, itch.i
 In your `game.project`, add this under **Project → Dependencies**:
 
 ```
-https://github.com/Gamavas/pass-defold/archive/refs/tags/v0.1.0.zip
+https://github.com/Gamavas/pass-defold/archive/refs/tags/v0.2.0.zip
 ```
 
 Then choose **Project → Fetch Libraries**.
@@ -141,6 +141,10 @@ To add it, copy Defold's `builtins/manifests/web/engine_template.html` into your
 - `network`
 - `not_initialized` (call `gamavas.init` first)
 - `unsupported` (not an HTML5 build)
+
+## Your server
+
+If your game has a server, get the player's access token with `gamavas.access_token(function(r) if r.ok then send_to_server(r.value) end end)`. Send it to your own server, which asks Gamavas who it belongs to with `@gamavas/pass-server`'s `verifyPlayer`. Never trust a player ID your game sends.
 
 ## License
 

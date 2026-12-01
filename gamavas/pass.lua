@@ -12,7 +12,7 @@
 
 local M = {}
 
-M.VERSION = "0.1.0"
+M.VERSION = "0.2.0"
 
 local DEFAULT_ISSUER = "https://gamavas.fun/api/auth"
 local POLL_SECONDS = 0.05
@@ -23,7 +23,7 @@ local BRIDGE_JS = [==[
   if (window.__gamavasDefold) return;
   var GD = { pass: null, started: false, initialized: false, queue: [], outbox: [] };
   var post = function (message) { GD.outbox.push(message); };
-  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1 };
+  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1, getAccessToken: 1 };
   var GESTURE = { signIn: 1, purchase: 1 };
   var argsFor = function (method, p) {
     if (method === "signIn") return [{ email: !!p.email }];
@@ -194,7 +194,9 @@ local function handle(message)
 			return
 		end
 		state.waiting[message.id] = nil
-		if message.ok then
+		if message.ok and waiting.required and (message.data == nil or message.data == "") then
+			call_back(waiting.callback, failure(waiting.required[1], waiting.required[2]))
+		elseif message.ok then
 			local value = message.data
 			if waiting.shape then
 				value = waiting.shape(value)
@@ -264,7 +266,7 @@ function M.init(client_id, options)
 	end)
 end
 
-local function request(method, payload, callback, shape)
+local function request(method, payload, callback, shape, required)
 	if not supported() then
 		return call_back(callback, failure("unsupported", "Only the HTML5 build is supported."))
 	end
@@ -273,7 +275,7 @@ local function request(method, payload, callback, shape)
 	end
 	state.next_id = state.next_id + 1
 	local id = state.next_id
-	state.waiting[id] = { callback = callback, shape = shape }
+	state.waiting[id] = { callback = callback, shape = shape, required = required }
 	local sent = run_js(
 		"window.__gamavasDefold.invoke("
 			.. id
@@ -364,6 +366,13 @@ function M.purchase(callback)
 	request("purchase", {}, callback, function(bought)
 		return bought == true
 	end)
+end
+
+--- The player's access token, refreshed when needed: callback(result), result.value the token. Send
+-- it to your own server, which asks Gamavas who it belongs to (@gamavas/pass-server's
+-- verifyPlayer) instead of trusting a player ID from the game. Fails with signed_out.
+function M.access_token(callback)
+	request("getAccessToken", {}, callback, nil, { "signed_out", "Sign the player in first." })
 end
 
 -- For the tests: the page-side script, and a fresh start.

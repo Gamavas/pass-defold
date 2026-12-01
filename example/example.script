@@ -1,0 +1,34 @@
+-- Example: click (or press space) to sign in; once signed in, click to unlock an achievement.
+-- Messages go to the console. Put your client ID below and build for HTML5.
+local gamavas = require("gamavas.pass")
+
+local CLIENT_ID = "YOUR_CLIENT_ID"
+
+function init(self)
+	msg.post(".", "acquire_input_focus")
+	gamavas.init(CLIENT_ID)
+	gamavas.on_player_changed(function(player)
+		print(player and ("Signed in as @" .. player.handle) or "Signed out")
+	end)
+end
+
+function on_input(self, action_id, action)
+	if action_id ~= hash("touch") or not action.pressed then
+		return
+	end
+	if not gamavas.is_signed_in() then
+		gamavas.sign_in(function(r)
+			if not r.ok then
+				print("Sign-in: " .. r.error .. " " .. r.message)
+			end
+		end)
+		return
+	end
+	gamavas.unlock("first-win", function(r)
+		if r.ok then
+			print(r.value.newlyUnlocked and ("+" .. r.value.xpAwarded .. " XP") or "Already unlocked")
+		else
+			print("Unlock: " .. r.error .. " " .. r.message)
+		end
+	end)
+end

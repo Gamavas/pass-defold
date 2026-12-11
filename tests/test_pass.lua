@@ -415,6 +415,44 @@ test("achievements, progress, owns and purchase", function()
 	eq(results.purchase.value, true)
 end)
 
+test("items: the inventory, owns_item, buy and consume", function()
+	started()
+	local results = {}
+	local function keep(name)
+		return function(r)
+			results[name] = r
+		end
+	end
+	local inventory = {
+		{ key = "gold-sword", quantity = 0 },
+		{ key = "potion", quantity = 3 },
+	}
+	gamavas.items(keep("items"))
+	gamavas.owns_item("potion", keep("owns_item"))
+	gamavas.buy("potion", { quantity = 2 }, keep("buy"))
+	gamavas.consume("potion", keep("consume"))
+	local sent = {}
+	for _, call in ipairs(page.invokes) do
+		sent[#sent + 1] = { method = call.method, payload = call.payload }
+	end
+	eq(sent, {
+		{ method = "items", payload = {} },
+		{ method = "items", payload = {} },
+		{ method = "buy", payload = { key = "potion", quantity = 2 } },
+		{ method = "consume", payload = { key = "potion", quantity = 1 } },
+	})
+	deliver(
+		{ type = "reply", id = 1, ok = true, data = inventory },
+		{ type = "reply", id = 2, ok = true, data = inventory },
+		{ type = "reply", id = 3, ok = true, data = true },
+		{ type = "reply", id = 4, ok = true, data = 4 }
+	)
+	eq(results.items.value[2].quantity, 3)
+	eq(results.owns_item.value, true)
+	eq(results.buy.value, true)
+	eq(results.consume.value, 4)
+end)
+
 test("access token: the token, or signed_out when there's none", function()
 	started()
 	local cb, calls = recorder()

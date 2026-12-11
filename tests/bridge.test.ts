@@ -75,6 +75,18 @@ function page(behavior: Behavior = {}) {
           record("purchase", []);
           return true;
         },
+        items: async (...args: Any[]) => {
+          record("items", args);
+          return [];
+        },
+        buy: async (...args: Any[]) => {
+          record("buy", args);
+          return true;
+        },
+        consume: async (...args: Any[]) => {
+          record("consume", args);
+          return 2;
+        },
         getAccessToken: async () => (user ? "token-1" : null),
       };
       created.push(pass);
@@ -203,6 +215,18 @@ describe("bridge", () => {
     expect(pass.calls.map((c: Any) => c.args)).toEqual([
       ["first-win", { notify: false }],
       ["speedy", { notify: true }],
+    ]);
+  });
+
+  test("item calls: buy opens inside the click with a whole quantity; consume and items", async () => {
+    const { run, pass } = await started();
+    run(`window.__gamavasDefold.invoke(4,"buy",{"key":"potion","quantity":2.7})`);
+    run(`window.__gamavasDefold.invoke(5,"consume",{"key":"potion"})`);
+    run(`window.__gamavasDefold.invoke(6,"items",{})`);
+    expect(pass.calls).toEqual([
+      { method: "buy", args: ["potion", { quantity: 2 }], active: true },
+      { method: "consume", args: ["potion", 1], active: true },
+      { method: "items", args: [], active: true },
     ]);
   });
 

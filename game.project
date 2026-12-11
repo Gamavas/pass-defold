@@ -8,7 +8,7 @@ shared_state = 1
 game_binding = /input/game.input_bindingc
 
 [project]
-title = Gamavas Pass
+title = Gamavas Passport
 
 [library]
 include_dirs = gamavas

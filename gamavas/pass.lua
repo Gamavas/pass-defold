@@ -1,4 +1,4 @@
---- Gamavas Pass for Defold (HTML5): Sign in with Gamavas, achievements and XP, and selling your game.
+--- Gamavas Passport for Defold (HTML5): Sign in with Gamavas, achievements and XP, and selling your game.
 --
 --   local gamavas = require("gamavas.pass")
 --   gamavas.init("YOUR_CLIENT_ID")            -- from a script's init()
@@ -23,11 +23,13 @@ local BRIDGE_JS = [==[
   if (window.__gamavasDefold) return;
   var GD = { pass: null, started: false, initialized: false, queue: [], outbox: [] };
   var post = function (message) { GD.outbox.push(message); };
-  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1, getAccessToken: 1 };
-  var GESTURE = { signIn: 1, purchase: 1 };
+  var METHODS = { signIn: 1, signOut: 1, unlock: 1, achievements: 1, progress: 1, owns: 1, purchase: 1, getAccessToken: 1, items: 1, buy: 1, consume: 1 };
+  var GESTURE = { signIn: 1, purchase: 1, buy: 1 };
   var argsFor = function (method, p) {
     if (method === "signIn") return [{ email: !!p.email }];
     if (method === "unlock") return [String(p.key), { notify: p.notify !== false }];
+    if (method === "buy") return [String(p.key), { quantity: Math.max(1, Math.floor(Number(p.quantity) || 1)) }];
+    if (method === "consume") return [String(p.key), Math.max(1, Math.floor(Number(p.quantity) || 1))];
     return [];
   };
   // Browsers only open popups from a click. Defold reacts to the click on its next frame, still
@@ -139,7 +141,7 @@ local function call_back(callback, ...)
 	end
 	local fine, err = pcall(callback, ...)
 	if not fine then
-		print("[Gamavas Pass] Error in your callback: " .. tostring(err))
+		print("[Gamavas Passport] Error in your callback: " .. tostring(err))
 	end
 end
 
@@ -157,7 +159,7 @@ end
 local function run_js(code)
 	local fine, result = pcall(html5.run, code)
 	if not fine then
-		print("[Gamavas Pass] " .. tostring(result))
+		print("[Gamavas Passport] " .. tostring(result))
 		return nil
 	end
 	return result
@@ -182,7 +184,7 @@ local function handle(message)
 	end
 	if message.type == "player" then
 		if message.error then
-			print("[Gamavas Pass] " .. tostring(message.error))
+			print("[Gamavas Passport] " .. tostring(message.error))
 		end
 		set_player(message.player)
 		if message.ready then
@@ -230,7 +232,7 @@ local function supported()
 	return html5 ~= nil
 end
 
---- Starts Gamavas Pass. Call once, from a script's init() (its timer checks for answers).
+--- Starts Gamavas Passport. Call once, from a script's init() (its timer checks for answers).
 -- options: { test = false, analytics = true, issuer = nil }
 function M.init(client_id, options)
 	if state.initialized then
@@ -239,11 +241,11 @@ function M.init(client_id, options)
 	options = options or {}
 	client_id = client_id and tostring(client_id):match("^%s*(.-)%s*$") or ""
 	if client_id == "" then
-		print("[Gamavas Pass] gamavas.init needs your client ID.")
+		print("[Gamavas Passport] gamavas.init needs your client ID.")
 		return
 	end
 	if not supported() then
-		print("[Gamavas Pass] Only the HTML5 build is supported.")
+		print("[Gamavas Passport] Only the HTML5 build is supported.")
 		return
 	end
 	local issuer = (options.issuer or DEFAULT_ISSUER):gsub("/+$", "")
@@ -291,7 +293,7 @@ local function request(method, payload, callback, shape, required)
 	end
 end
 
---- True once Gamavas Pass knows who's signed in (including after a full-page sign-in).
+--- True once Gamavas Passport knows who's signed in (including after a full-page sign-in).
 function M.is_ready()
 	return state.ready
 end
@@ -360,11 +362,52 @@ function M.owns(callback)
 	end)
 end
 
---- Opens Gamavas's checkout. Call from a click or tap. callback(result): result.value is true once
--- the player owns the game, false if they closed it.
+--- Opens Gamavas's checkout (paid with Gams). Call from a click or tap. callback(result):
+-- result.value is true once the player owns the game, false if they closed it.
 function M.purchase(callback)
 	request("purchase", {}, callback, function(bought)
 		return bought == true
+	end)
+end
+
+--- Your game's items with what the player holds: callback(result), result.value a list of
+-- { key, name, description, iconUrl, priceGams, kind, onSale, quantity, owned }.
+function M.items(callback)
+	request("items", {}, callback, function(list)
+		return list or {}
+	end)
+end
+
+--- Whether the player holds an item: callback(result), result.value true or false.
+function M.owns_item(key, callback)
+	request("items", {}, callback, function(list)
+		for _, item in ipairs(list or {}) do
+			if item.key == tostring(key) then
+				return (tonumber(item.quantity) or 0) > 0
+			end
+		end
+		return false
+	end)
+end
+
+--- Opens Gamavas's checkout for an item: Gamavas shows the price in Gams and asks the player to
+-- confirm. Call from a click or tap. options: { quantity = 1 } (consumables). callback(result):
+-- result.value is true once they have it, false if they closed the checkout.
+function M.buy(key, options, callback)
+	options, callback = options_and_callback(options, callback)
+	request("buy", { key = tostring(key), quantity = tonumber(options.quantity) or 1 }, callback, function(bought)
+		return bought == true
+	end)
+end
+
+--- Uses up some of a consumable the player holds (quantity defaults to 1). callback(result):
+-- result.value is how many are left. Fails with conflict if they don't have that many.
+function M.consume(key, quantity, callback)
+	if type(quantity) == "function" then
+		quantity, callback = 1, quantity
+	end
+	request("consume", { key = tostring(key), quantity = tonumber(quantity) or 1 }, callback, function(left)
+		return tonumber(left) or 0
 	end)
 end
 

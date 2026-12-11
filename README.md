@@ -1,4 +1,4 @@
-# Gamavas Pass for Defold
+# Gamavas Passport for Defold
 
 Sign in with Gamavas for Defold games: player accounts, achievements and XP that carry across games, and selling your game.
 
@@ -9,20 +9,20 @@ This library is for Defold's **HTML5** build, including games on Gamavas, itch.i
 In your `game.project`, add this under **Project → Dependencies**:
 
 ```
-https://github.com/Gamavas/pass-defold/archive/refs/tags/v0.2.0.zip
+https://github.com/Gamavas/pass-defold/archive/refs/tags/v0.3.0.zip
 ```
 
 Then choose **Project → Fetch Libraries**.
 
 ## 1. Connect your game
 
-At [developer.gamavas.fun](https://developer.gamavas.fun), connect your game listing. You get a client ID. It's public, so it's fine to put in your game.
+At [creators.gamavas.fun](https://creators.gamavas.fun), connect your game listing. You get a client ID. It's public, so it's fine to put in your game.
 
 Under **Where sign-in returns**, add the exact page your game runs on, e.g. `https://your-game.example/`. To test from Defold (**Project → Build HTML5**), also add the local address it opens, e.g. `http://localhost:51234/`. Use your port, and nothing after `?` or `#`.
 
 ## 2. Sign players in
 
-Start Gamavas Pass once, from a script's `init()`. That script's timer delivers the answers, so call it from a script that lives as long as your game:
+Start Gamavas Passport once, from a script's `init()`. That script's timer delivers the answers, so call it from a script that lives as long as your game:
 
 ```lua
 local gamavas = require("gamavas.pass")
@@ -72,7 +72,7 @@ To sign the player out of your game (not of Gamavas): `gamavas.sign_out(callback
 
 ## 3. Achievements and XP
 
-Add achievements to your app in the developer portal, then:
+Add achievements to your app in Gamavas Creators, then:
 
 ```lua
 gamavas.unlock("first-win", function(r)             -- shows the "Achievement unlocked" notice
@@ -95,7 +95,7 @@ Unlocking again is harmless. Achievements marked **server** in the portal can on
 
 ## 4. Paid games
 
-Set a price on your app's **Store** page in the developer portal, then:
+Set a price on your app's **Store** page in Gamavas Creators, then:
 
 ```lua
 gamavas.owns(function(r)
@@ -108,7 +108,30 @@ gamavas.purchase(function(r)
 end)
 ```
 
-Players pay by card or with purchased Gamavas coins, and you get 90% of the price.
+Players pay with Gams, and you get 90% of the price.
+
+## 5. Items
+
+Sell items inside your game for Gams: skins, upgrades, potions. Define them on your app's **Items** page in [Gamavas Creators](https://creators.gamavas.fun). Gamavas shows the price and asks the player to confirm, so your game never takes Gams itself. You keep 90%.
+
+```lua
+gamavas.owns_item("gold-sword", function(result)
+	if result.ok and not result.value then show_buy_button() end
+end)
+
+-- From a click or tap: Gamavas's checkout is a popup.
+gamavas.buy("gold-sword", function(result)
+	if result.ok and result.value then equip("gold-sword") end
+end)
+
+gamavas.buy("potion", { quantity = 5 }, on_bought)   -- consumables stack
+gamavas.consume("potion", 1, function(result)
+	if result.ok then potions = result.value end      -- how many are left
+end)
+gamavas.items(function(result) inventory = result.value end)
+```
+
+**Permanent** items are owned once; **consumable** ones stack (up to 99 per purchase) and your game uses them up. In test mode, items are free for you and your testers, in a separate test inventory. See [Selling items](https://docs.gamavas.fun/pass/items).
 
 ## Options
 
